@@ -1,0 +1,279 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>ESP8266 LED Controller</title>
+
+    <!-- MQTT JavaScript -->
+    <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #edf2f7;
+            text-align: center;
+            padding: 30px 15px;
+        }
+
+        .container {
+            max-width: 420px;
+            margin: auto;
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 5px 20px #0002;
+        }
+
+        h2 {
+            color: #1e40af;
+        }
+
+        .status {
+            margin: 20px 0;
+            padding: 12px;
+            border-radius: 8px;
+            background: #eee;
+        }
+
+        .online {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .offline {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .led {
+            font-size: 65px;
+            margin: 20px;
+        }
+
+        button {
+            width: 42%;
+            padding: 15px 5px;
+            margin: 8px;
+            border: none;
+            border-radius: 8px;
+            color: white;
+            font-size: 17px;
+            cursor: pointer;
+        }
+
+        button:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .on {
+            background: #16a34a;
+        }
+
+        .off {
+            background: #dc2626;
+        }
+
+        .info {
+            color: #555;
+            font-size: 14px;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h2>ESP8266 LED Controller</h2>
+
+    <div id="connection" class="status offline">
+        MQTT: Đang kết nối...
+    </div>
+
+    <div id="device" class="status offline">
+        ESP8266: Chưa xác định
+    </div>
+
+    <div class="led" id="ledIcon">💡</div>
+
+    <h3 id="ledState">LED: Chưa xác định</h3>
+
+    <button class="on" id="btnOn" disabled>
+        BẬT LED
+    </button>
+
+    <button class="off" id="btnOff" disabled>
+        TẮT LED
+    </button>
+
+    <p class="info">
+        Điều khiển NodeMCU ESP8266<br>
+        GPIO14 / D5
+    </p>
+
+</div>
+
+<script>
+
+// ===== 1. CAU HINH MQTT =====
+
+const BROKER =
+    "wss://broker.emqx.io:8084/mqtt";
+
+// Phai giong topic trong ESP8266
+const topicCmd =
+    "iot/demo/esp8266_7F92A61C/led/cmd";
+
+const topicState =
+    "iot/demo/esp8266_7F92A61C/led/state";
+
+const topicStatus =
+    "iot/demo/esp8266_7F92A61C/status";
+
+// Tao Client ID rieng cho website
+const clientId =
+    "WEB_" + Math.random().toString(16).slice(2);
+
+// ===== 2. CAC THANH PHAN GIAO DIEN =====
+
+const connection =
+    document.getElementById("connection");
+
+const device =
+    document.getElementById("device");
+
+const ledState =
+    document.getElementById("ledState");
+
+const ledIcon =
+    document.getElementById("ledIcon");
+
+const btnOn =
+    document.getElementById("btnOn");
+
+const btnOff =
+    document.getElementById("btnOff");
+
+// ===== 3. KET NOI MQTT =====
+
+const client = mqtt.connect(BROKER, {
+    clientId: clientId,
+    clean: true,
+    connectTimeout: 10000,
+    reconnectPeriod: 3000
+});
+
+// ===== 4. KHI KET NOI THANH CONG =====
+
+client.on("connect", function () {
+
+    connection.innerText = "MQTT: Đã kết nối";
+    connection.className = "status online";
+
+    client.subscribe([
+        topicState,
+        topicStatus
+    ]);
+
+});
+
+// ===== 5. KHI NHAN DU LIEU =====
+
+client.on("message", function (topic, message) {
+
+    const value = message.toString();
+
+    // Trang thai thiet bi
+    if (topic === topicStatus) {
+
+        if (value === "online") {
+
+            device.innerText = "ESP8266: ONLINE";
+            device.className = "status online";
+
+            btnOn.disabled = false;
+            btnOff.disabled = false;
+
+        } else {
+
+            device.innerText = "ESP8266: OFFLINE";
+            device.className = "status offline";
+
+            btnOn.disabled = true;
+            btnOff.disabled = true;
+
+        }
+    }
+
+    // Trang thai LED
+    if (topic === topicState) {
+
+        if (value === "ON") {
+
+            ledState.innerText = "LED: ĐANG BẬT";
+            ledIcon.innerText = "💡";
+
+        }
+
+        else if (value === "OFF") {
+
+            ledState.innerText = "LED: ĐANG TẮT";
+            ledIcon.innerText = "⚫";
+
+        }
+    }
+
+});
+
+// ===== 6. HAM GUI LENH =====
+
+function sendCommand(command) {
+
+    if (!client.connected) {
+        alert("Chưa kết nối MQTT!");
+        return;
+    }
+
+    client.publish(
+        topicCmd,
+        command,
+        { qos: 0, retain: false }
+    );
+
+}
+
+// ===== 7. SU KIEN NUT BAM =====
+
+btnOn.addEventListener("click", function () {
+    sendCommand("ON");
+});
+
+btnOff.addEventListener("click", function () {
+    sendCommand("OFF");
+});
+
+// ===== 8. XU LY MAT KET NOI =====
+
+client.on("reconnect", function () {
+    connection.innerText = "MQTT: Đang kết nối lại...";
+    connection.className = "status offline";
+});
+
+client.on("offline", function () {
+    connection.innerText = "MQTT: Mất kết nối";
+    connection.className = "status offline";
+});
+
+client.on("error", function (error) {
+    console.log("MQTT Error:", error);
+});
+
+</script>
+
+</body>
+</html>
