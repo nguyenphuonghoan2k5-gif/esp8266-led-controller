@@ -1,11 +1,10 @@
-
 <!DOCTYPE html>
 <html lang="vi">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>ESP8266 LED Controller</title>
+    <title>ESP32 LED Controller</title>
 
     <!-- MQTT JavaScript -->
     <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
@@ -89,14 +88,14 @@
 
 <div class="container">
 
-    <h2>ESP8266 LED Controller</h2>
+    <h2>ESP32 LED Controller</h2>
 
     <div id="connection" class="status offline">
         MQTT: Đang kết nối...
     </div>
 
     <div id="device" class="status offline">
-        ESP8266: Chưa xác định
+        ESP32: Chưa xác định
     </div>
 
     <div class="led" id="ledIcon">💡</div>
@@ -112,8 +111,8 @@
     </button>
 
     <p class="info">
-        Điều khiển NodeMCU ESP8266<br>
-        GPIO14 / D5
+        Điều khiển ESP32<br>
+        GPIO14
     </p>
 
 </div>
@@ -125,7 +124,8 @@
 const BROKER =
     "wss://broker.emqx.io:8084/mqtt";
 
-// Phai giong topic trong ESP8266
+// Phai khop topic voi firmware ESP32
+// Neu doi prefix topic tren ESP32 sang esp32_ thi sua ca 3 dong duoi day
 const topicCmd =
     "iot/demo/esp8266_7F92A61C/led/cmd";
 
@@ -137,7 +137,7 @@ const topicStatus =
 
 // Tao Client ID rieng cho website
 const clientId =
-    "WEB_" + Math.random().toString(16).slice(2);
+    "WEB_ESP32_" + Math.random().toString(16).slice(2);
 
 // ===== 2. CAC THANH PHAN GIAO DIEN =====
 
@@ -193,7 +193,7 @@ client.on("message", function (topic, message) {
 
         if (value === "online") {
 
-            device.innerText = "ESP8266: ONLINE";
+            device.innerText = "ESP32: ONLINE";
             device.className = "status online";
 
             btnOn.disabled = false;
@@ -201,7 +201,7 @@ client.on("message", function (topic, message) {
 
         } else {
 
-            device.innerText = "ESP8266: OFFLINE";
+            device.innerText = "ESP32: OFFLINE";
             device.className = "status offline";
 
             btnOn.disabled = true;
@@ -219,7 +219,6 @@ client.on("message", function (topic, message) {
             ledIcon.innerText = "💡";
 
         }
-
         else if (value === "OFF") {
 
             ledState.innerText = "LED: ĐANG TẮT";
